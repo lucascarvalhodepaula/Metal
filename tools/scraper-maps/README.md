@@ -1,170 +1,128 @@
-# Scraper de Prospecção — Salões de Festas Infantis
+# Scraper e Qualificação de Leads — Salões de Festas Infantis
 
-Esteira completa de coleta e qualificação de leads para a região de Jundiaí e entorno.
+Esteira 100% em nuvem e de custo zero para coleta, enriquecimento e qualificação de salões de festas e buffets infantis na região de Jundiaí e entorno.
 
 ---
 
-## Visão Geral do Fluxo
+## 🧭 Visão Geral do Fluxo Real (100% Apify + Google Sheets)
+
+Eliminamos necessidade de Codespaces ou Python local para extração. Usamos o Apify para tudo:
 
 ```
-Codespaces + omkarcloud/google-maps-scraper
-  └─► output/all_places.csv  (Raw_Maps)
-                                        ┐
-Apify — Instagram Profile Scraper       ├─► Google Sheets ──► Apps Script ──► Leads_Qualificados
-  └─► export.csv             (Raw_Instagram)                                    (Score + WhatsApp)
+[Apify] Google Maps Scraper (compass/crawler-google-places)
+  └─► CSV Bruto do Maps (582 locais)
+        └─► Filtrar 7 colunas essenciais ──► raw_maps_limpo.csv (Aba: Raw_Maps)
+        └─► Extrair usernames de Instagram ──► instagram_usernames.txt (64 @perfis)
+                                                       │
+[Apify] Instagram Profile Scraper                      ▼
+  └─► CSV Bruto do Instagram (63 perfis)
+        └─► Filtrar 4 colunas essenciais ──► raw_instagram_limpo.csv (Aba: Raw_Instagram)
+                                                       │
+                                                       ▼
+[Google Sheets + Apps Script (code.gs.js)]
+  └─► Cruzamento, Filtro de Corte e Cálculo de Lead Score
+        └─► Aba: Leads_Qualificados (Ordenada por Score com Link do WhatsApp)
 ```
 
 ---
 
-## Arquivos gerados
+## 💰 Gestão de Cotas e Limite de Gastos no Apify (Calculado)
 
-| Arquivo | Descrição |
-|---------|-----------|
-| `dataset_crawler-google-places_*.csv` | CSV bruto do Apify Maps (582 registros) |
-| `raw_maps_limpo.csv` | CSV limpo do Google Maps (7 colunas prontas para o Sheets) |
-| `instagram_usernames.txt` | Lista dos 64 @usernames extraídos |
-| `dataset_instagram-profile-scraper_*.csv` | CSV bruto do Apify Instagram (2.000 colunas) |
-| `raw_instagram_limpo.csv` | **CSV limpo do Instagram (4 colunas prontas para o Sheets)** |
+O Apify disponibiliza **$5,00 USD/mês** no plano Free (renovado mensalmente).
 
----
+### Consumo real da nossa extração:
+1. **Google Maps Scraper (`compass/crawler-google-places`):**
+   - Custo médio: ~$1,00 a $2,00 por 1.000 locais.
+   - Nossos 18 termos (582 locais coletados): gastou aproximadamente **$0,60 a $1,00 USD**.
+2. **Instagram Profile Scraper:**
+   - Custo médio: ~$2,50 a $3,00 por 1.000 perfis (~$0,003 por perfil).
+   - Nossos 64 perfis: gastou aproximadamente **$0,20 a $0,30 USD**.
 
-## Como importar no Google Sheets
+**Consumo total da rodada:** ~**$1,00 a $1,30 USD** (restam ~$3,70 USD livres no mês).
 
-Crie uma planilha no Google Sheets com 3 abas:
-
-1. **Aba `Raw_Maps`**: Importe o arquivo `raw_maps_limpo.csv` (Arquivo > Importar > Fazer upload > Substituir dados na aba atual).
-2. **Aba `Raw_Instagram`**: Importe o arquivo `raw_instagram_limpo.csv` (Arquivo > Importar > Fazer upload > Substituir dados na aba atual).
-3. **Aba `Leads_Qualificados`**: Crie a aba em branco.
-
----
-
-## Executar o Google Apps Script (`code.gs.js`)
-
-1. Na sua planilha: menu **Extensões** > **Apps Script**.
-2. Cole todo o código de [`code.gs.js`](file:///c:/Antigravity/Metal/tools/scraper-maps/code.gs.js).
-3. Salve e clique em **Executar** (`processarLeadsSaloes`).
-4. Autorize a execução na janela do Google.
-5. Volte na aba `Leads_Qualificados`: os leads estarão ranqueados por Score, com links de WhatsApp prontos e separados por cores (verde para verificados, amarelo para validar).
-
-### Pré-requisitos
-- Conta GitHub (gratuita): [github.com](https://github.com)
-- Acesso ao GitHub Codespaces (60h/mês grátis no plano Free)
-
-### Passo a passo
-
-```bash
-# 1. Clonar o repositório base do scraper
-git clone https://github.com/omkarcloud/google-maps-scraper
-cd google-maps-scraper
-
-# 2. Instalar dependências
-python -m pip install -r requirements.txt
-
-# 3. Copiar nosso script customizado como main.py
-cp /workspaces/Metal/tools/scraper-maps/run_extracao.py main.py
-
-# 4. Validar com 3 queries (modo teste)
-python main.py --teste
-
-# 5. Se funcionou, rodar a extração completa (18 queries, ~30–60 min)
-python main.py
-```
-
-### Output
-- Arquivo gerado: `output/all_places.csv`
-- Colunas esperadas: `name, phone, address, reviews, rating, instagram_url, facebook_url, website, ...`
-- Baixe via botão direito → **Download** no explorador de arquivos do Codespaces
+### 🛡️ Lembrete Obrigatório: Configurar Limite de Proteção (Max USD)
+Para garantir que a execução nunca ultrapasse seu crédito gratuito:
+- Na tela de configuração do Actor (no Apify), antes de clicar em **Start**:
+  - Abra a aba **Options** (ou **Pre-run settings**).
+  - No campo **Max spend / Max cost limit**, defina:
+    - Para o Maps Scraper: **`$2.00 USD`**
+    - Para o Instagram Scraper: **`$1.00 USD`**
+- Com isso, se houver qualquer loop ou excesso de resultados, o Apify pausa o scraper automaticamente sem cobrar do cartão nem estourar a cota.
 
 ---
 
-## ETAPA 2 — Coleta de Dados do Instagram (Apify)
+## 📥 ETAPA 1: Google Maps Scraper (Apify)
 
-### Pré-requisitos
-- Conta Apify (gratuita, $5/mês de crédito incluso): [apify.com](https://apify.com)
+- **Ator:** `compass/crawler-google-places`
+- **Search terms:** 18 termos regionais (Buffet infantil, Salão de festas, Espaço para festas em Jundiaí, Itupeva, Louveira, Várzea Paulista, Campo Limpo Paulista e Itatiba).
+- **Max results per search:** 100.
+- **Exportação do Apify:** Vá em *Storage > Dataset > Export* e baixe como CSV.
 
-### Passo a passo
+### Colunas que usamos no Sheets (`Raw_Maps`):
+Se você exportar direto do Apify selecionando colunas ou usar o script local para gerar o `raw_maps_limpo.csv`, as 7 colunas devem estar **exatamente nesta ordem**:
 
-1. Acesse **apify.com → Store** → busque `Instagram Profile Scraper`
-2. Em **Input**, campo **Usernames**: cole a lista de @usernames extraída da coluna `instagram_url` do CSV do Maps
-3. Clique em **Start** e aguarde (~5 min para 100 perfis)
-4. Vá em **Storage → Dataset → Export → CSV** e baixe o arquivo
+| Posição | Coluna / Campo Apify | Descrição |
+| :---: | :--- | :--- |
+| **A (0)** | `title` | Nome do Salão / Buffet |
+| **B (1)** | `phone` | Telefone com DDD |
+| **C (2)** | `city` | Cidade (Jundiaí, Itatiba, etc.) |
+| **D (3)** | `reviewsCount` | Quantidade de avaliações no Google |
+| **E (4)** | `totalScore` | Nota média (ex: 4.8) |
+| **F (5)** | `website` | Site ou link cadastrado |
+| **G (6)** | `instagram_url` | URL do Instagram (se o website for instagram.com) |
 
-### Colunas esperadas no CSV do Apify (ordem importa para o Apps Script)
-
-| Coluna | Campo | Descrição |
-|--------|-------|-----------|
-| A | `username` | @ do perfil (sem @) |
-| B | `followersCount` | Número de seguidores |
-| C | `latestPosts` | Datas dos posts recentes (separadas por vírgula) |
-| D | `externalUrl` | Link da bio (WhatsApp/site) |
-
-> **⚠️ Atenção:** se o CSV do Apify tiver colunas em ordem diferente, ajuste os índices `row[0]`, `row[1]`, `row[2]`, `row[3]` em `code.gs.js` (linhas 29–38).
-
----
-
-## ETAPA 3 — Google Sheets (Importar dados)
-
-### Estrutura de abas necessárias
-
-| Aba | Origem | Como criar |
-|-----|--------|-----------|
-| `Raw_Maps` | CSV do Codespaces | Arquivo → Importar → Upload |
-| `Raw_Instagram` | CSV do Apify | Arquivo → Importar → Upload |
-| `Leads_Qualificados` | Gerada pelo script | Criar aba vazia manualmente |
-
-> **Regra:** A linha 1 de cada aba deve ser o **cabeçalho** (não dados). O Apps Script pula a linha 1.
+*(O arquivo pronto [`raw_maps_limpo.csv`](file:///c:/Antigravity/Metal/tools/scraper-maps/raw_maps_limpo.csv) já está nessa ordem exata).*
 
 ---
 
-## ETAPA 4 — Apps Script (`code.gs.js`)
+## 📸 ETAPA 2: Instagram Profile Scraper (Apify)
 
-### Passo a passo
+- **Ator:** `apify/instagram-profile-scraper`
+- **Input:** Cole os usernames de [`instagram_usernames.txt`](file:///c:/Antigravity/Metal/tools/scraper-maps/instagram_usernames.txt).
+- **Opções:** Limite de gasto em `$1.00 USD`.
+- **Exportação do Apify:** Como o CSV bruto tem 2.000 colunas (aninhamento de posts), utilize a seleção de campos do Apify (*Selected fields*) ao exportar, ou utilize o arquivo [`raw_instagram_limpo.csv`](file:///c:/Antigravity/Metal/tools/scraper-maps/raw_instagram_limpo.csv) já gerado.
 
-1. Na planilha Google Sheets: **Extensões → Apps Script**
-2. Apague o código padrão e cole o conteúdo de `code.gs.js`
-3. Salve (Ctrl+S)
-4. No seletor de função, escolha `processarLeadsSaloes`
-5. Clique em **▶ Executar**
-6. Na primeira vez: **Revisar permissões → Avançado → Ir para o script → Permitir**
-7. Aguarde o alerta: `"Processamento concluído! X salões qualificados."`
+### Colunas que usamos no Sheets (`Raw_Instagram`):
+As 4 colunas essenciais devem estar **exatamente nesta ordem**:
 
-### Régua de qualificação aplicada pelo script
-
-| Critério | Regra |
-|----------|-------|
-| Seguidores | > 2.000 |
-| Frequência | Último post < 15 dias **OU** ≥ 4 posts nos últimos 30 dias |
-| Faturamento estimado | Implícito via volume de avaliações Google (≥ 50 → R$15k+) |
-
-### Cálculo do Lead Score (0–100 pts)
-
-| Fator | Pontos |
-|-------|--------|
-| Seguidores ≥ 10.000 | +40 pts |
-| Seguidores ≥ 5.000 | +25 pts |
-| Seguidores > 2.000 | +15 pts |
-| Avaliações ≥ 150 | +40 pts |
-| Avaliações ≥ 50 | +25 pts |
-| Avaliações < 50 | +10 pts |
-| ≥ 8 posts/30 dias | +20 pts |
-| ≥ 4 posts/30 dias | +10 pts |
+| Posição | Coluna / Campo Apify | Descrição |
+| :---: | :--- | :--- |
+| **A (0)** | `username` | Identificador do Instagram (sem @) |
+| **B (1)** | `followersCount` | Número total de seguidores |
+| **C (2)** | `latestPosts` *(ou timestamps)* | Datas dos posts recentes (separados por ponto-e-vírgula `;`) |
+| **D (3)** | `externalUrl` | Link da bio (WhatsApp, Linktree ou site) |
 
 ---
 
-## Cidades-alvo
+## 📊 ETAPA 3: Montagem no Google Sheets
 
-- Jundiaí SP
-- Itupeva SP
-- Louveira SP
-- Várzea Paulista SP
-- Campo Limpo Paulista SP
-- Itatiba SP
+Crie uma planilha com 3 abas:
+1. **`Raw_Maps`**: Importe [`raw_maps_limpo.csv`](file:///c:/Antigravity/Metal/tools/scraper-maps/raw_maps_limpo.csv).
+2. **`Raw_Instagram`**: Importe [`raw_instagram_limpo.csv`](file:///c:/Antigravity/Metal/tools/scraper-maps/raw_instagram_limpo.csv).
+3. **`Leads_Qualificados`**: Crie a aba vazia.
 
-## Custo mensal estimado
+---
 
-| Serviço | Plano | Custo |
-|---------|-------|-------|
-| GitHub Codespaces | Free | 0 (60h/mês) |
-| Apify | Free | 0 ($5 crédito/mês) |
-| Google Sheets + Apps Script | Google Account | 0 |
-| **Total** | | **R$ 0,00** |
+## ⚡ ETAPA 4: Execução do Apps Script (`code.gs.js`)
+
+1. No Sheets: **Extensões** > **Apps Script**.
+2. Cole o código de [`code.gs.js`](file:///c:/Antigravity/Metal/tools/scraper-maps/code.gs.js).
+3. Salve e execute a função **`processarLeadsSaloes`**.
+4. Conceda a permissão na primeira execução.
+
+### Resultado gerado na aba `Leads_Qualificados`:
+- 🟩 **Leads Verificados (Verde claro):** Salões que cruzaram Maps + Instagram e passaram no corte (> 2.000 seguidores + post recente nos últimos 15 dias ou 4 posts/mês).
+- 🟨 **Verificar Instagram (Amarelo claro):** Salões com mais de 50 avaliações no Google que não tinham o Instagram no Maps (prospecção manual recomendada).
+- **Link do WhatsApp:** Mensagem de abordagem consultiva já montada pronta para envio em 1 clique.
+
+---
+
+## 📁 Arquivos do Repositório
+
+| Arquivo | Função |
+| :--- | :--- |
+| [`raw_maps_limpo.csv`](file:///c:/Antigravity/Metal/tools/scraper-maps/raw_maps_limpo.csv) | Base limpa do Google Maps (582 estabelecimentos) |
+| [`instagram_usernames.txt`](file:///c:/Antigravity/Metal/tools/scraper-maps/instagram_usernames.txt) | 64 perfis extraídos para input no Apify |
+| [`raw_instagram_limpo.csv`](file:///c:/Antigravity/Metal/tools/scraper-maps/raw_instagram_limpo.csv) | Base limpa de métricas do Instagram (63 perfis analisados) |
+| [`code.gs.js`](file:///c:/Antigravity/Metal/tools/scraper-maps/code.gs.js) | Script de cruzamento e cálculo de Lead Score |
+| [`run_extracao.py`](file:///c:/Antigravity/Metal/tools/scraper-maps/run_extracao.py) | Script alternativo (caso queira rodar local/Codespaces no futuro) |
