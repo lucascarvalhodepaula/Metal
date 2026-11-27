@@ -16,7 +16,35 @@ Apify — Instagram Profile Scraper       ├─► Google Sheets ──► Apps
 
 ---
 
-## ETAPA 1 — Extração do Google Maps (Codespaces)
+## Arquivos gerados
+
+| Arquivo | Descrição |
+|---------|-----------|
+| `dataset_crawler-google-places_*.csv` | CSV bruto do Apify Maps (582 registros) |
+| `raw_maps_limpo.csv` | CSV limpo do Google Maps (7 colunas prontas para o Sheets) |
+| `instagram_usernames.txt` | Lista dos 64 @usernames extraídos |
+| `dataset_instagram-profile-scraper_*.csv` | CSV bruto do Apify Instagram (2.000 colunas) |
+| `raw_instagram_limpo.csv` | **CSV limpo do Instagram (4 colunas prontas para o Sheets)** |
+
+---
+
+## Como importar no Google Sheets
+
+Crie uma planilha no Google Sheets com 3 abas:
+
+1. **Aba `Raw_Maps`**: Importe o arquivo `raw_maps_limpo.csv` (Arquivo > Importar > Fazer upload > Substituir dados na aba atual).
+2. **Aba `Raw_Instagram`**: Importe o arquivo `raw_instagram_limpo.csv` (Arquivo > Importar > Fazer upload > Substituir dados na aba atual).
+3. **Aba `Leads_Qualificados`**: Crie a aba em branco.
+
+---
+
+## Executar o Google Apps Script (`code.gs.js`)
+
+1. Na sua planilha: menu **Extensões** > **Apps Script**.
+2. Cole todo o código de [`code.gs.js`](file:///c:/Antigravity/Metal/tools/scraper-maps/code.gs.js).
+3. Salve e clique em **Executar** (`processarLeadsSaloes`).
+4. Autorize a execução na janela do Google.
+5. Volte na aba `Leads_Qualificados`: os leads estarão ranqueados por Score, com links de WhatsApp prontos e separados por cores (verde para verificados, amarelo para validar).
 
 ### Pré-requisitos
 - Conta GitHub (gratuita): [github.com](https://github.com)
