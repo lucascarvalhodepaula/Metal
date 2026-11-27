@@ -1,0 +1,25 @@
+# Local secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# Editor, OS, and tool state
+.DS_Store
+Thumbs.db
+.vscode/*.log
+.idea/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local lead exports and generated data
+comercial/leads/
+tools/**/output/
+tools/**/outputs/
+tools/**/cache/
