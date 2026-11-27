@@ -1,82 +1,142 @@
-# Esteira de prospecção para salões de festas
+# Scraper de Prospecção — Salões de Festas Infantis
 
-Este procedimento reúne a extração do Google Maps, a auditoria de perfis no Instagram e a classificação dos leads em uma planilha Google. Execute as etapas na ordem indicada. O script de planilha depende da posição das colunas descrita abaixo.
+Esteira completa de coleta e qualificação de leads para a região de Jundiaí e entorno.
 
-## Critérios de qualificação
+---
 
-Um perfil entra em `Leads_Qualificados` quando atende simultaneamente a:
+## Visão Geral do Fluxo
 
-- Mais de **2.000 seguidores** no Instagram.
-- Última publicação há **menos de 15 dias** ou pelo menos **4 publicações nos últimos 30 dias**.
-- Estar em uma destas cidades: **Jundiaí, Itupeva, Louveira, Várzea Paulista, Campo Limpo Paulista ou Itatiba**.
+```
+Codespaces + omkarcloud/google-maps-scraper
+  └─► output/all_places.csv  (Raw_Maps)
+                                        ┐
+Apify — Instagram Profile Scraper       ├─► Google Sheets ──► Apps Script ──► Leads_Qualificados
+  └─► export.csv             (Raw_Instagram)                                    (Score + WhatsApp)
+```
 
-O script também precisa encontrar o perfil auditado no CSV do Apify e o respectivo Instagram no CSV do Maps. Ele não filtra a cidade: a lista de cidades limita as buscas do Maps, e endereços que não forem reconhecidos aparecem como “Região de Jundiaí”. Para contexto adicional dos critérios operacionais, consulte `knowledge-base/operacional/03-automacao-ferramentas-leads.md`.
+---
 
-## Passo 1 — Extrair empresas do Google Maps no GitHub Codespaces
+## ETAPA 1 — Extração do Google Maps (Codespaces)
 
-1. Abra o repositório da Agência Metal no GitHub e crie/abra um Codespace pela opção **Code > Codespaces**. Aguarde o ambiente ficar pronto.
-2. No terminal do Codespaces, confirme que está na raiz do repositório (onde está a pasta `tools`) e instale as dependências:
+### Pré-requisitos
+- Conta GitHub (gratuita): [github.com](https://github.com)
+- Acesso ao GitHub Codespaces (60h/mês grátis no plano Free)
 
-   ```bash
-   python -m pip install botasaurus google-maps-scraper
-   ```
+### Passo a passo
 
-   Se `python` não existir no ambiente, use `python3` nos comandos de instalação e execução.
-3. Execute o scraper:
+```bash
+# 1. Clonar o repositório base do scraper
+git clone https://github.com/omkarcloud/google-maps-scraper
+cd google-maps-scraper
 
-   ```bash
-   python tools/scraper-maps/run_extracao.py
-   ```
+# 2. Instalar dependências
+python -m pip install -r requirements.txt
 
-4. O script dispara 18 buscas: três termos (`Buffet infantil`, `Salão de festas`, `Espaço para festas e eventos`) em seis cidades. Aguarde a mensagem `Extração concluída!` e confira a pasta `output` indicada pelo scraper. Localize o CSV mais recente e confira se há linhas de resultados e colunas de nome, telefone, endereço, avaliações, nota e Instagram.
-5. Baixe o CSV para o computador pelo explorador de arquivos do Codespaces ou pelo menu de contexto do arquivo. Não edite a ordem das colunas: o Apps Script lê os campos do Maps pelas posições 1 a 6, contando a primeira coluna como posição 1:
+# 3. Copiar nosso script customizado como main.py
+cp /workspaces/Metal/tools/scraper-maps/run_extracao.py main.py
 
-   | Coluna | Conteúdo esperado |
-   | --- | --- |
-   | A | Nome (`name`) |
-   | B | Telefone (`phone`) |
-   | C | Endereço/cidade (`address`) |
-   | D | Número de avaliações (`reviews`) |
-   | E | Nota (`rating`) |
-   | F | URL do Instagram (`instagram_url`) |
-   | G | URL do Facebook (`facebook_url`, não usada no cruzamento) |
+# 4. Validar com 3 queries (modo teste)
+python main.py --teste
 
-   O cabeçalho do CSV pode ter nomes diferentes, mas confirme que a ordem e os dados correspondem ao mapa acima. Se não corresponderem, não prossiga sem ajustar os índices em `code.gs.js`.
+# 5. Se funcionou, rodar a extração completa (18 queries, ~30–60 min)
+python main.py
+```
 
-## Passo 2 — Auditar os perfis no Apify
+### Output
+- Arquivo gerado: `output/all_places.csv`
+- Colunas esperadas: `name, phone, address, reviews, rating, instagram_url, facebook_url, website, ...`
+- Baixe via botão direito → **Download** no explorador de arquivos do Codespaces
 
-1. A partir da coluna F do CSV do Maps, separe os usernames/URLs de Instagram válidos. Remova duplicados e descarte células vazias ou links que não sejam de perfil. O script relaciona os dados pelo username; mantenha o mesmo username para poder cruzar os CSVs.
-2. No Apify, abra o ator **Instagram Profile Scraper** e forneça a lista de perfis. Use a modalidade gratuita disponível na conta; a franquia e os limites podem mudar.
-3. Configure a coleta para incluir o username, contagem de seguidores e datas das publicações recentes. Execute a coleta e exporte os resultados como CSV.
-4. Antes de colar, organize/confirme as colunas nesta ordem exata, mantendo a linha 1 como cabeçalho:
+---
 
-   | Coluna | Conteúdo esperado |
-   | --- | --- |
-   | A | Username, com ou sem `@` (`username`) |
-   | B | Seguidores como número (`followersCount`) |
-   | C | Datas das publicações em texto, separadas por vírgulas ou ponto e vírgula (`latestPosts`) |
-   | D | Link da bio (`externalUrl`, opcional) |
+## ETAPA 2 — Coleta de Dados do Instagram (Apify)
 
-   A coluna C precisa conter datas que o Google Apps Script consiga interpretar, por exemplo `2026-11-20, 2026-11-10, 2026-10-30`. Se o CSV exportado tiver objetos JSON, timestamps ou outra estrutura, converta-a para uma lista de datas antes da colagem. Não deixe datas de vários posts em células/colunas separadas: o script lê somente a coluna C.
+### Pré-requisitos
+- Conta Apify (gratuita, $5/mês de crédito incluso): [apify.com](https://apify.com)
 
-## Passo 3 — Cruzar CSVs no Google Sheets e gerar os leads
+### Passo a passo
 
-1. Crie ou abra a planilha Google de prospecção. Crie estas três abas com os nomes exatos (maiúsculas/minúsculas e sublinhados): `Raw_Maps`, `Raw_Instagram` e `Leads_Qualificados`.
-2. Em `Raw_Maps`, cole o CSV do Maps começando pela célula A1, incluindo o cabeçalho. Preserve a ordem A–G indicada no Passo 1.
-3. Em `Raw_Instagram`, cole o CSV do Apify começando pela célula A1, incluindo o cabeçalho. Preserve a ordem A–D indicada no Passo 2.
-4. Na planilha, abra **Extensões > Apps Script**. Copie todo o conteúdo de `tools/scraper-maps/code.gs.js` para o editor do projeto, salve e autorize as permissões solicitadas pelo Google na primeira execução. O arquivo tem extensão `.js` no repositório, mas seu conteúdo é Google Apps Script.
-5. No seletor de funções do editor, escolha `processarLeadsSaloes` e clique em **Executar**. Concluída a execução, volte à planilha e aceite o alerta com a contagem de salões qualificados. `Leads_Qualificados` é limpa e preenchida novamente a cada execução; mantenha o histórico/exportação necessário antes de rodar de novo.
-6. Confira a aba de saída: os leads aprovados estarão ordenados por `Score`, com seguidores, atividade, avaliações e `Link WhatsApp Pronto`. Se a coluna de telefone estiver vazia, o link exibirá `Sem Telefone`.
+1. Acesse **apify.com → Store** → busque `Instagram Profile Scraper`
+2. Em **Input**, campo **Usernames**: cole a lista de @usernames extraída da coluna `instagram_url` do CSV do Maps
+3. Clique em **Start** e aguarde (~5 min para 100 perfis)
+4. Vá em **Storage → Dataset → Export → CSV** e baixe o arquivo
 
-## Verificação e solução de problemas
+### Colunas esperadas no CSV do Apify (ordem importa para o Apps Script)
 
-- **Alerta de abas ausentes:** confira os nomes exatos das três abas.
-- **Zero leads:** confirme a ordem das colunas nos dois CSVs, usernames coincidentes, datas válidas na coluna C e os cortes de seguidores/frequência. O script ignora perfis sem auditoria correspondente no Apify.
-- **Cidade exibida como “Região de Jundiaí”:** o endereço da linha do Maps não continha uma das seis cidades reconhecidas. Confira a coluna C e a grafia do endereço.
-- **Datas sem contagem ou frequência reprovada:** verifique se a coluna C contém texto com datas interpretáveis, separadas por vírgula ou ponto e vírgula. Sem datas válidas, o perfil não passa no critério de frequência.
-- **Telefone/link ausente:** confira a coluna B do Maps. O script normaliza números brasileiros com DDD para o formato internacional usado no link de WhatsApp.
-- **Cabeçalho sai certo, mas os dados parecem trocados:** o código lê colunas por índice, não pelo texto do cabeçalho. Reordene o CSV para os mapas das etapas 1 e 2 ou ajuste conscientemente os índices nos comentários correspondentes de `code.gs.js`.
+| Coluna | Campo | Descrição |
+|--------|-------|-----------|
+| A | `username` | @ do perfil (sem @) |
+| B | `followersCount` | Número de seguidores |
+| C | `latestPosts` | Datas dos posts recentes (separadas por vírgula) |
+| D | `externalUrl` | Link da bio (WhatsApp/site) |
 
-## Resultado
+> **⚠️ Atenção:** se o CSV do Apify tiver colunas em ordem diferente, ajuste os índices `row[0]`, `row[1]`, `row[2]`, `row[3]` em `code.gs.js` (linhas 29–38).
 
-A aba `Leads_Qualificados` contém somente perfis que passam os cortes de seguidores e frequência, cruzados entre Maps e Apify, em ordem decrescente de Lead Score. O script gera um link de WhatsApp com mensagem pré-preenchida quando há telefone disponível.
+---
+
+## ETAPA 3 — Google Sheets (Importar dados)
+
+### Estrutura de abas necessárias
+
+| Aba | Origem | Como criar |
+|-----|--------|-----------|
+| `Raw_Maps` | CSV do Codespaces | Arquivo → Importar → Upload |
+| `Raw_Instagram` | CSV do Apify | Arquivo → Importar → Upload |
+| `Leads_Qualificados` | Gerada pelo script | Criar aba vazia manualmente |
+
+> **Regra:** A linha 1 de cada aba deve ser o **cabeçalho** (não dados). O Apps Script pula a linha 1.
+
+---
+
+## ETAPA 4 — Apps Script (`code.gs.js`)
+
+### Passo a passo
+
+1. Na planilha Google Sheets: **Extensões → Apps Script**
+2. Apague o código padrão e cole o conteúdo de `code.gs.js`
+3. Salve (Ctrl+S)
+4. No seletor de função, escolha `processarLeadsSaloes`
+5. Clique em **▶ Executar**
+6. Na primeira vez: **Revisar permissões → Avançado → Ir para o script → Permitir**
+7. Aguarde o alerta: `"Processamento concluído! X salões qualificados."`
+
+### Régua de qualificação aplicada pelo script
+
+| Critério | Regra |
+|----------|-------|
+| Seguidores | > 2.000 |
+| Frequência | Último post < 15 dias **OU** ≥ 4 posts nos últimos 30 dias |
+| Faturamento estimado | Implícito via volume de avaliações Google (≥ 50 → R$15k+) |
+
+### Cálculo do Lead Score (0–100 pts)
+
+| Fator | Pontos |
+|-------|--------|
+| Seguidores ≥ 10.000 | +40 pts |
+| Seguidores ≥ 5.000 | +25 pts |
+| Seguidores > 2.000 | +15 pts |
+| Avaliações ≥ 150 | +40 pts |
+| Avaliações ≥ 50 | +25 pts |
+| Avaliações < 50 | +10 pts |
+| ≥ 8 posts/30 dias | +20 pts |
+| ≥ 4 posts/30 dias | +10 pts |
+
+---
+
+## Cidades-alvo
+
+- Jundiaí SP
+- Itupeva SP
+- Louveira SP
+- Várzea Paulista SP
+- Campo Limpo Paulista SP
+- Itatiba SP
+
+## Custo mensal estimado
+
+| Serviço | Plano | Custo |
+|---------|-------|-------|
+| GitHub Codespaces | Free | 0 (60h/mês) |
+| Apify | Free | 0 ($5 crédito/mês) |
+| Google Sheets + Apps Script | Google Account | 0 |
+| **Total** | | **R$ 0,00** |
