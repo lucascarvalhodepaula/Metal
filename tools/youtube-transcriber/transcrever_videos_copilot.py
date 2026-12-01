@@ -3,6 +3,7 @@ import os
 import random
 import re
 import time
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -853,6 +854,16 @@ def inicializar_arquivo_saida() -> None:
         )
 
 
+def gerar_slug(texto: str, tamanho_max: int = 60) -> str:
+    """Converte o título do vídeo em slug seguro para nome de arquivo."""
+    normalizado = unicodedata.normalize("NFKD", texto)
+    sem_acentos = "".join(c for c in normalizado if not unicodedata.combining(c))
+    slug = re.sub(r"[^a-zA-Z0-9]+", "-", sem_acentos.lower()).strip("-")
+    if len(slug) > tamanho_max:
+        slug = slug[:tamanho_max].rstrip("-")
+    return slug or "video-sem-titulo"
+
+
 def salvar_resultado(
     indice: int,
     url: str,
@@ -878,6 +889,18 @@ def salvar_resultado(
             f"{resultado}\n\n"
             "---\n\n"
         )
+
+    # Salva também um arquivo individual seguindo o padrão XX-slug-do-video.md
+    slug = gerar_slug(titulo)
+    arquivo_individual = ARQUIVO_SAIDA.parent / f"{indice:02d}-{slug}.md"
+    conteudo_individual = (
+        f"# {titulo}\n\n"
+        f"- **URL:** {url}\n"
+        f"- **Data de publicação:** {data_publicacao}\n"
+        f"- **Modelo utilizado:** `{modelo}`\n\n"
+        f"{resultado}\n"
+    )
+    arquivo_individual.write_text(conteudo_individual, encoding="utf-8")
 
 def salvar_erro(
     indice: int,
