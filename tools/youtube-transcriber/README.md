@@ -28,7 +28,17 @@ Ou conforme o `requirements.txt` do projeto (se houver).
 2. Localize a lista `URLS_VIDEOS` no início do arquivo.
 3. Adicione a URL do vídeo do YouTube desejado.
 4. Execute o script: `python transcrever_videos_copilot.py`
-5. O resumo será adicionado ao `resumos_videos.md`.
+5. O resumo será adicionado ao `resumos_videos.md` e também salvo em um arquivo individual `XX-slug-do-video.md` na mesma pasta.
+
+---
+
+## Indexação automática (Skill)
+
+Para catalogar apenas os novos arquivos `XX-*.md` no índice (`knowledge-base/youtube-playbooks/transcripts_index.json`), execute:
+
+```bash
+python skills/youtube_transcriber_indexer/index_transcripts.py
+```
 
 ---
 
