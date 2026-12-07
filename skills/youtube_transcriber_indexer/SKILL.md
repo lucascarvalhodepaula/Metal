@@ -1,21 +1,25 @@
 ---
 name: youtube_transcriber_indexer
-description: Verifica a pasta de transcrições do YouTube, analisa apenas arquivos novos fora do índice, valida a estrutura padrão, identifica o assunto principal e atualiza o índice JSON.
+description: Analisa novas transcrições do YouTube sobre qualquer assunto, classifica semanticamente o tema principal e atualiza o índice JSON.
 ---
 
 # YouTube Transcriber Indexer
 
-Esta skill automatiza a catalogação de novos resumos/transcrições gerados pelo `transcrever_videos_copilot.py`.
+Use esta skill para catalogar resumos e transcrições gerados pelo `transcrever_videos_copilot.py`, independentemente do assunto do vídeo.
 
-## O que ela faz
+## Fluxo
 
-1. Varre a pasta de saída (`tools/youtube-transcriber/` por padrão) buscando arquivos no padrão `XX-*.md`.
-2. Compara com `knowledge-base/youtube-playbooks/transcripts_index.json` e processa **apenas arquivos novos** (que ainda não estão em `processed_files`).
-3. Valida se o arquivo está dentro da estrutura padrão (título `# ...` + seções esperadas de análise/resumo).
-4. Analisa o conteúdo do vídeo (título, tópicos e corpo) para determinar o **assunto principal**.
-5. Atualiza `transcripts_index.json`, incluindo o arquivo em um assunto existente ou criando um novo assunto.
+1. Procure na pasta de saída (`tools/youtube-transcriber/` por padrão) arquivos no padrão `XX-*.md`.
+2. Leia `knowledge-base/youtube-playbooks/transcripts_index.json`, se existir. Processe apenas arquivos ainda não listados em `processed_files`.
+3. Valide cada arquivo novo: a primeira linha deve ser um título `# ...` e o conteúdo deve conter uma seção de análise/resumo reconhecível.
+4. Para cada arquivo válido, leia o título, a seção de principais tópicos e o conteúdo do resumo/transcrição. Determine o assunto central com base no que o vídeo ensina ou discute, e não em ocorrências isoladas de palavras.
+5. Compare semanticamente com os temas já existentes. Reutilize o tema mais adequado quando representar a mesma área; crie um novo tema curto e claro quando o assunto for diferente. Não force temas de marketing nem use `Outros` apenas porque o assunto não é conhecido.
+6. Classifique automaticamente mesmo quando houver alguma ambiguidade. Para cada arquivo, informe no resultado o tema escolhido, a confiança (`alta`, `média` ou `baixa`) e uma justificativa curta. Use confiança baixa quando o título for vago, o resumo for insuficiente ou houver mais de uma interpretação plausível.
+7. Atualize `topics` e `processed_files`, preservando os demais dados e o formato JSON existente. Não inclua justificativa ou confiança no JSON.
 
-## Como executar
+## Script local de apoio
+
+O script oferece uma classificação heurística quando executado diretamente, sem serviço externo ou modelo. Ele compara título/tópicos com os temas existentes e sugere um tema novo pelo título quando não encontra correspondência. Use o resultado como apoio; ao operar pela skill, prefira a interpretação semântica do conteúdo descrita acima.
 
 ```bash
 python skills/youtube_transcriber_indexer/index_transcripts.py
